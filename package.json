@@ -1,0 +1,14 @@
+{
+  "name": "translator",
+  "version": "1.0.0",
+  "description": "中英互译 - 支持长文本翻译",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "bing-translate-api": "^4.2.0",
+    "deeplx": "^0.3.2",
+    "express": "^4.18.2"
+  }
+}

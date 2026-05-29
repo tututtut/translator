@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中英互译 | Translate</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px 60px;
+            color: #e0e0e0;
+        }
+
+        .app { width: 100%; max-width: 1200px; }
+
+        /* Header */
+        .header { text-align: center; margin-bottom: 36px; }
+        .header h1 {
+            font-size: 32px; font-weight: 700;
+            background: linear-gradient(90deg, #f7971e, #ffd200);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 1px;
+        }
+        .header p { color: #999; margin-top: 6px; font-size: 14px; }
+
+        /* Control Bar */
+        .control-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            background: rgba(255,255,255,0.06);
+            backdrop-filter: blur(12px);
+            border-radius: 14px;
+            padding: 12px 24px;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        .lang-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .lang-group label { font-size: 14px; color: #aaa; }
+        .lang-select {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 8px;
+            padding: 8px 14px;
+            color: #fff;
+            font-size: 14px;
+            cursor: pointer;
+            outline: none;
+            appearance: none;
+            -webkit-appearance: none;
+            transition: 0.2s;
+            min-width: 110px;
+        }
+        .lang-select:hover { border-color: rgba(255,255,255,0.3); }
+        .lang-select:focus { border-color: #f7971e; }
+        .lang-select option { background: #302b63; color: #fff; }
+
+        .swap-btn {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 8px;
+            color: #ccc;
+            width: 40px; height: 40px;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.3s;
+            flex-shrink: 0;
+        }
+        .swap-btn:hover {
+            background: rgba(255,255,255,0.15);
+            color: #fff;
+            transform: rotate(180deg);
+        }
+
+        .btn {
+            padding: 8px 20px;
+            border-radius: 8px;
+            border: none;
+            font-size: 14px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #f7971e, #ffd200);
+            color: #1a1a2e;
+            font-weight: 600;
+        }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(247,151,30,0.3); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+        .btn-secondary {
+            background: rgba(255,255,255,0.08);
+            color: #ccc;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .btn-secondary:hover { background: rgba(255,255,255,0.14); color: #fff; }
+
+        /* Panels */
+        .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 768px) {
+            .panels { grid-template-columns: 1fr; }
+            .header h1 { font-size: 24px; }
+            body { padding: 20px 12px; }
+        }
+
+        .panel {
+            background: rgba(255,255,255,0.04);
+            backdrop-filter: blur(12px);
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.08);
+            display: flex;
+            flex-direction: column;
+            min-height: 380px;
+            position: relative;
+            overflow: hidden;
+        }
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 20px 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+        .panel-header .label {
+            font-size: 13px; font-weight: 600;
+            color: #999;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .panel-header .meta { font-size: 12px; color: #666; display: flex; gap: 12px; align-items: center; }
+
+        .panel-body {
+            flex: 1;
+            padding: 16px 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        .panel-body textarea {
+            flex: 1;
+            width: 100%;
+            min-height: 260px;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #e8e8e8;
+            font-size: 16px;
+            line-height: 1.7;
+            resize: none;
+            font-family: inherit;
+        }
+        .panel-body textarea::placeholder { color: #555; }
+        .panel-body textarea:disabled { opacity: 0.7; }
+
+        .panel-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px 14px;
+            border-top: 1px solid rgba(255,255,255,0.06);
+        }
+        .panel-footer .info { font-size: 12px; color: #555; }
+
+        /* Result panel */
+        .result-text {
+            flex: 1;
+            width: 100%;
+            min-height: 260px;
+            color: #e8e8e8;
+            font-size: 16px;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            overflow-y: auto;
+        }
+        .result-text .placeholder { color: #555; }
+
+        /* Progress overlay */
+        .progress-overlay {
+            position: absolute; inset: 0;
+            background: rgba(15,12,41,0.88);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            border-radius: 16px;
+            backdrop-filter: blur(4px);
+        }
+        .progress-overlay.active { display: flex; }
+        .progress-bar-wrap {
+            width: 70%; max-width: 320px;
+            height: 6px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px; overflow: hidden;
+            margin-bottom: 12px;
+        }
+        .progress-bar-fill {
+            height: 100%; width: 0%;
+            background: linear-gradient(90deg, #f7971e, #ffd200);
+            border-radius: 3px;
+            transition: width 0.3s;
+        }
+        .progress-text { font-size: 14px; color: #aaa; }
+
+        /* Toast */
+        .toast {
+            position: fixed; top: 30px; left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(8px);
+            color: #fff;
+            padding: 10px 24px;
+            border-radius: 10px;
+            font-size: 14px;
+            opacity: 0;
+            transition: 0.3s;
+            pointer-events: none;
+            z-index: 999;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        /* Error */
+        .error-msg {
+            background: rgba(255,50,50,0.12);
+            border: 1px solid rgba(255,50,50,0.25);
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-size: 13px;
+            color: #ff6b6b;
+            display: none;
+            margin-top: 8px;
+        }
+        .error-msg.show { display: block; }
+
+        /* Detected badge */
+        .detected-badge {
+            font-size: 11px;
+            background: rgba(247,151,30,0.15);
+            color: #f7971e;
+            border-radius: 4px;
+            padding: 2px 8px;
+            display: none;
+            white-space: nowrap;
+        }
+        .detected-badge.show { display: inline-block; }
+
+        /* Footer */
+        .footer { text-align: center; margin-top: 30px; color: #555; font-size: 13px; }
+        .footer span { color: #666; }
+    </style>
+</head>
+<body>
+
+<div class="app">
+    <div class="header">
+        <h1>中英互译</h1>
+        <p>不限长度 · 双向翻译 · 即输即译</p>
+    </div>
+
+    <div class="control-bar">
+        <div class="lang-group">
+            <label>从</label>
+            <select class="lang-select" id="srcLang">
+                <option value="auto">自动检测</option>
+                <option value="zh-CN" selected>中文</option>
+                <option value="en">英文</option>
+            </select>
+            <span class="detected-badge" id="detectedBadge"></span>
+        </div>
+
+        <button class="swap-btn" id="swapBtn" title="交换语言">⇄</button>
+
+        <div class="lang-group">
+            <label>到</label>
+            <select class="lang-select" id="tgtLang">
+                <option value="en" selected>英文</option>
+                <option value="zh-CN">中文</option>
+            </select>
+        </div>
+
+        <div class="action-buttons">
+            <button class="btn btn-secondary" id="clearBtn">✕ 清空</button>
+            <button class="btn btn-primary" id="translateBtn">▶ 翻译</button>
+        </div>
+    </div>
+
+    <div class="panels">
+        <!-- Source Panel -->
+        <div class="panel">
+            <div class="panel-header">
+                <span class="label">输入文本</span>
+                <div class="meta">
+                    <span id="srcCount">0 字符</span>
+                </div>
+            </div>
+            <div class="panel-body">
+                <textarea id="srcText" placeholder="在此输入要翻译的中文或英文…（支持任意长度）" spellcheck="false"></textarea>
+                <div class="error-msg" id="errorMsg"></div>
+            </div>
+            <div class="panel-footer">
+                <span class="info">Enter 翻译 · Shift+Enter 换行</span>
+                <button class="btn btn-secondary" id="clearTextBtn" style="padding:4px 12px;font-size:12px;">清空</button>
+            </div>
+        </div>
+
+        <!-- Result Panel -->
+        <div class="panel" style="position:relative;">
+            <div class="progress-overlay" id="progressOverlay">
+                <div class="progress-bar-wrap">
+                    <div class="progress-bar-fill" id="progressFill"></div>
+                </div>
+                <span class="progress-text" id="progressText">翻译中…</span>
+            </div>
+
+            <div class="panel-header">
+                <span class="label">翻译结果</span>
+                <div class="meta">
+                    <span id="tgtCount">0 字符</span>
+                </div>
+            </div>
+            <div class="panel-body">
+                <div class="result-text" id="resultText">
+                    <span class="placeholder">翻译结果将显示在这里</span>
+                </div>
+            </div>
+            <div class="panel-footer">
+                <span class="info"></span>
+                <button class="btn btn-secondary" id="copyBtn" style="padding:4px 14px;font-size:12px;">📋 复制</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <span>Powered by Microsoft Translator · 长文本自动分块 · 无字符限制</span>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+    'use strict';
+
+    const API_BASE = '/api'; // Same-origin via our proxy
+
+    const DOM = {
+        srcText:        document.getElementById('srcText'),
+        resultText:     document.getElementById('resultText'),
+        srcLang:        document.getElementById('srcLang'),
+        tgtLang:        document.getElementById('tgtLang'),
+        swapBtn:        document.getElementById('swapBtn'),
+        translateBtn:   document.getElementById('translateBtn'),
+        clearBtn:       document.getElementById('clearBtn'),
+        clearTextBtn:   document.getElementById('clearTextBtn'),
+        copyBtn:        document.getElementById('copyBtn'),
+        errorMsg:       document.getElementById('errorMsg'),
+        detectedBadge:  document.getElementById('detectedBadge'),
+        srcCount:       document.getElementById('srcCount'),
+        tgtCount:       document.getElementById('tgtCount'),
+        progressOverlay: document.getElementById('progressOverlay'),
+        progressFill:   document.getElementById('progressFill'),
+        progressText:   document.getElementById('progressText'),
+        toast:          document.getElementById('toast'),
+    };
+
+    let isTranslating = false;
+
+    // ---- Helpers ----
+    function showToast(msg, duration) {
+        DOM.toast.textContent = msg;
+        DOM.toast.classList.add('show');
+        clearTimeout(DOM.toast._timer);
+        DOM.toast._timer = setTimeout(() => DOM.toast.classList.remove('show'), duration || 2000);
+    }
+
+    function updateCounts() {
+        const src = DOM.srcText.value || '';
+        const tgt = getResultText();
+        DOM.srcCount.textContent = formatCount(src.length);
+        DOM.tgtCount.textContent = formatCount(tgt.length);
+    }
+
+    function formatCount(n) {
+        if (n < 1000) return n + ' 字符';
+        return (n / 1000).toFixed(1) + 'k 字符';
+    }
+
+    function getResultText() {
+        const ph = DOM.resultText.querySelector('.placeholder');
+        if (ph) return '';
+        return DOM.resultText.textContent || '';
+    }
+
+    function setResultText(text) {
+        DOM.resultText.innerHTML = '';
+        if (!text) {
+            DOM.resultText.innerHTML = '<span class="placeholder">翻译结果将显示在这里</span>';
+        } else {
+            DOM.resultText.textContent = text;
+        }
+        updateCounts();
+    }
+
+    function showError(msg) {
+        DOM.errorMsg.textContent = msg;
+        DOM.errorMsg.classList.add('show');
+    }
+
+    function hideError() {
+        DOM.errorMsg.classList.remove('show');
+    }
+
+    function setProgress(pct, label) {
+        DOM.progressFill.style.width = Math.min(pct, 100) + '%';
+        DOM.progressText.textContent = label || '翻译中…';
+    }
+
+    function showProgress() { DOM.progressOverlay.classList.add('active'); }
+    function hideProgress() { DOM.progressOverlay.classList.remove('active'); }
+
+    // ---- Core translation ----
+    async function doTranslate() {
+        if (isTranslating) return;
+        const text = DOM.srcText.value;
+        if (!text.trim()) {
+            setResultText('');
+            return;
+        }
+
+        let src = DOM.srcLang.value;
+        let tgt = DOM.tgtLang.value;
+
+        if (src !== 'auto' && src === tgt) {
+            tgt = (src === 'zh-CN') ? 'en' : 'zh-CN';
+            DOM.tgtLang.value = tgt;
+        }
+
+        isTranslating = true;
+        DOM.translateBtn.disabled = true;
+        hideError();
+        DOM.detectedBadge.classList.remove('show');
+        setResultText('');
+        showProgress();
+        setProgress(0, '翻译中…');
+
+        try {
+            const resp = await fetch(`${API_BASE}/translate`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text, source: src, target: tgt }),
+            });
+
+            if (!resp.ok) {
+                const errData = await resp.json().catch(() => ({}));
+                throw new Error(errData.error || `服务器错误 (${resp.status})`);
+            }
+
+            const data = await resp.json();
+            setResultText(data.text || '');
+            if (data.detected) {
+                showDetectedLang(data.detected);
+            }
+        } catch (err) {
+            const msg = navigator.onLine
+                ? `翻译失败: ${err.message}`
+                : '网络不可用，请检查连接后重试';
+            showError(msg);
+        } finally {
+            hideProgress();
+            isTranslating = false;
+            DOM.translateBtn.disabled = false;
+        }
+    }
+
+    function showDetectedLang(code) {
+        const langMap = {
+            'zh-CN': '中文', 'zh': '中文', 'zh-TW': '中文(繁体)',
+            'en': '英文',
+            'ja': '日语', 'ko': '韩语',
+            'fr': '法语', 'de': '德语', 'es': '西班牙语',
+            'pt': '葡萄牙语', 'ru': '俄语', 'ar': '阿拉伯语',
+            'it': '意大利语', 'nl': '荷兰语', 'pl': '波兰语',
+            'vi': '越南语', 'th': '泰语',
+        };
+        const label = langMap[code] || code;
+        DOM.detectedBadge.textContent = `检测到: ${label}`;
+        DOM.detectedBadge.classList.add('show');
+    }
+
+    // ---- Event handlers ----
+    function onSrcLangChange() {
+        const src = DOM.srcLang.value;
+        const tgt = DOM.tgtLang.value;
+        if (src !== 'auto' && src === tgt) {
+            DOM.tgtLang.value = (src === 'zh-CN') ? 'en' : 'zh-CN';
+        }
+    }
+
+    function onTgtLangChange() {
+        const src = DOM.srcLang.value;
+        const tgt = DOM.tgtLang.value;
+        if (src !== 'auto' && src === tgt) {
+            DOM.srcLang.value = (tgt === 'zh-CN') ? 'en' : 'zh-CN';
+        }
+    }
+
+    DOM.srcLang.addEventListener('change', onSrcLangChange);
+    DOM.tgtLang.addEventListener('change', onTgtLangChange);
+
+    DOM.swapBtn.addEventListener('click', () => {
+        const src = DOM.srcLang.value;
+        const tgt = DOM.tgtLang.value;
+
+        if (src === 'auto' && tgt === 'auto') return;
+
+        let newSrc, newTgt;
+        if (src === 'auto') {
+            newSrc = tgt;
+            newTgt = 'auto';
+        } else {
+            newSrc = tgt;
+            newTgt = src;
+        }
+        DOM.srcLang.value = newSrc;
+        DOM.tgtLang.value = newTgt;
+
+        // Swap text content
+        const srcText = DOM.srcText.value;
+        const tgtText = getResultText();
+        if (tgtText) {
+            DOM.srcText.value = tgtText;
+            setResultText(srcText);
+            autoResize.call(DOM.srcText);
+        }
+
+        DOM.detectedBadge.classList.remove('show');
+        hideError();
+        updateCounts();
+        DOM.srcText.focus();
+    });
+
+    DOM.translateBtn.addEventListener('click', doTranslate);
+
+    DOM.srcText.addEventListener('input', function() {
+        updateCounts();
+        hideError();
+        DOM.detectedBadge.classList.remove('show');
+        autoResize.call(this);
+    });
+
+    DOM.srcText.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            doTranslate();
+        }
+    });
+
+    DOM.clearBtn.addEventListener('click', () => {
+        DOM.srcText.value = '';
+        setResultText('');
+        hideError();
+        DOM.detectedBadge.classList.remove('show');
+        DOM.srcText.focus();
+        autoResize.call(DOM.srcText);
+    });
+
+    DOM.clearTextBtn.addEventListener('click', () => {
+        DOM.srcText.value = '';
+        hideError();
+        updateCounts();
+        DOM.srcText.focus();
+        autoResize.call(DOM.srcText);
+    });
+
+    DOM.copyBtn.addEventListener('click', async () => {
+        const text = getResultText();
+        if (!text) return;
+        try {
+            await navigator.clipboard.writeText(text);
+            showToast('已复制到剪贴板');
+        } catch {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('已复制到剪贴板');
+        }
+    });
+
+    function autoResize() {
+        this.style.height = 'auto';
+        this.style.height = Math.max(this.scrollHeight, 260) + 'px';
+    }
+
+    // ---- Init ----
+    updateCounts();
+    DOM.srcText.focus();
+    console.log('🌐 中英互译已启动 — 无字数限制');
+})();
+</script>
+</body>
+</html>
